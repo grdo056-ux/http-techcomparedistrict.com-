@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buscas Algo?</title>
+  <style>
+    :root {
+      --bg: #121212;
+      --surface: #111111;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --border: #1f2328;
+      --accent: #4b5563;
+      --accent-strong: #d1d5db;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+      --radius: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background: var(--bg);
+    }
+
+    body {
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .container {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 24px;
+      max-width: 1260px;
+      margin: 0 auto;
+    }
+
+    .sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+      min-height: 640px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar h2 {
+      font-size: 1.25rem;
+      margin-bottom: 18px;
+    }
+
+    .categories {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+      overflow: auto;
+    }
+
+    .categories li {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      background: #171717;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.2s ease, color 0.2s ease;
+      color: var(--text);
+    }
+
+    .categories li:hover,
+    .categories li.active {
+      background: #1f1f1f;
+      transform: translateX(2px);
+      color: var(--accent-strong);
+      font-weight: 700;
+    }
+
+    .sidebar-toggle {
+      display: none;
+      position: fixed;
+      left: 16px;
+      top: 16px;
+      width: 48px;
+      height: 48px;
+      border: none;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      font-size: 1.2rem;
+      cursor: pointer;
+      z-index: 30;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+    }
+
+    .sidebar-toggle.open {
+      background: var(--accent-strong);
+    }
+
+    @media (max-width: 880px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar-toggle {
+        display: inline-flex;
+      }
+
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 80px;
+        height: 100vh;
+        padding: 16px 10px;
+        min-height: auto;
+        z-index: 20;
+        overflow-y: auto;
+        transition: width 0.28s ease;
+        background: var(--surface);
+      }
+
+      .sidebar.collapsed {
+        width: 80px;
+      }
+
+      .sidebar.expanded {
+        width: 240px;
+      }
+
+      .sidebar h2 {
+        display: none;
+      }
+
+      .sidebar.collapsed .categories li {
+        padding: 16px 10px;
+        min-height: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: transparent;
+      }
+
+      .sidebar.collapsed .categories li::before {
+        content: attr(data-icon);
+        text-indent: 0;
+        display: block;
+        font-weight: 800;
+        color: var(--accent-strong);
+        font-size: 1.1rem;
+      }
+
+      .sidebar.expanded .categories li {
+        color: inherit;
+        padding: 14px 16px;
+        justify-content: flex-start;
+      }
+
+      .sidebar.expanded .categories li::before {
+        content: none;
+      }
+
+      .sidebar li:hover {
+        transform: none;
+      }
+
+      .main {
+        margin-left: 80px;
+      }
+
+      body.sidebar-open .main {
+        margin-left: 240px;
+      }
+
+      .hero {
+        position: sticky;
+        top: 0;
+        z-index: 15;
+        background: var(--surface);
+      }
+    }
+
+    .main {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 32px;
+      display: grid;
+      gap: 22px;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.5rem, 4vw, 3.6rem);
+      line-height: 1.05;
+    }
+
+    .hero p {
+      color: var(--muted);
+      max-width: 720px;
+      font-size: 1rem;
+    }
+
+    .search-bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .search-bar input {
+      flex: 1;
+      min-width: 220px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 16px 20px;
+      font-size: 1rem;
+      outline: none;
+      background: #161617;
+      color: var(--text);
+    }
+
+    .search-bar button {
+      border: none;
+      border-radius: 999px;
+      background: var(--accent);
+      color: white;
+      padding: 16px 22px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .search-bar button:hover {
+      background: var(--accent-strong);
+    }
+
+    .autocomplete {
+      position: relative;
+      width: 100%;
+    }
+
+    .autocomplete-list {
+      position: absolute;
+      z-index: 10;
+      width: 100%;
+      background: #111111;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      margin-top: 10px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+      max-height: 240px;
+      overflow: auto;
+    }
+
+    .autocomplete-item {
+      padding: 14px 18px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .autocomplete-item:hover {
+      background: #eceef0;
+    }
+
+    .autocomplete-item strong {
+      color: var(--accent-strong);
+    }
+
+    .products {
+      display: grid;
+      gap: 20px;
+    }
+
+    .product-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      min-height: 260px;
+    }
+
+    .product-media {
+      display: grid;
+      grid-template-rows: 1fr auto;
+      gap: 10px;
+      padding: 20px;
+    }
+
+    .product-media img:first-child {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 20px;
+    }
+
+    .thumbs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .thumbs img {
+      width: 100%;
+      height: 84px;
+      object-fit: cover;
+      border-radius: 16px;
+    }
+
+    .product-info {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .product-info h3 {
+      font-size: 1.4rem;
+      margin-bottom: 6px;
+    }
+
+    .product-info p {
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .product-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .tag {
+      background: #1f1f22;
+      border-radius: 999px;
+      padding: 8px 14px;
+      color: var(--text);
+    }
+
+    .product-action {
+      margin-top: auto;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .button-primary,
+    .button-secondary {
+      border: none;
+      border-radius: 999px;
+      padding: 14px 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .button-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .button-secondary {
+      background: #191919;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .footer-note {
+      background: #18181b;
+      border: 1px solid #2f3339;
+      border-radius: 20px;
+      padding: 18px 22px;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    @media (max-width: 1000px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        min-height: auto;
+      }
+
+      .product-card {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 16px;
+      }
+
+      .hero {
+        padding: 24px;
+      }
+
+      .product-media {
+        padding: 16px;
+      }
+
+      .product-info {
+        padding: 20px;
+      }
+
+      .thumbs img {
+        height: 72px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <button id="sidebarToggle" class="sidebar-toggle" aria-label="Mostrar categorías">☰</button>
+  <div class="container">
+    <aside class="sidebar collapsed">
+      <h2>Categorías</h2>
+      <ul class="categories">
+        <li data-icon="E" data-cat="Electrónica">Electrónica</li>
+        <li data-icon="C" data-cat="Computación">Computación</li>
+        <li data-icon="D" data-cat="Electrodomésticos">Electrodomésticos</li>
+      </ul>
+    </aside>
+
+    <main class="main">
+      <section class="hero">
+        <h1>Buscas Algo?</h1>
+        <p>Encuentra productos destacados con varias fotos, descripción completa y un diseño pensado para explorar fácil y rápido.</p>
+        <div class="autocomplete">
+          <div class="search-bar">
+            <input id="searchInput" type="search" placeholder="Buscar producto, marca o categoría..." autocomplete="off" />
+            <button id="searchButton">Buscar</button>
+          </div>
+          <div id="autocompleteList" class="autocomplete-list" hidden></div>
+        </div>
+      </section>
+
+      <section class="products">
+        <article class="product-card" data-categories="Electrónica,Computación">
+          <div class="product-media">
+            <img src="https://images.unsplash.com/photo-1512499617640-c2f9992a7e7b?auto=format&fit=crop&w=900&q=80" alt="Smartphone" />
+            <div class="thumbs">
+              <img src="https://images.unsplash.com/photo-1512499617640-c2f9992a7e7b?auto=format&fit=crop&w=400&q=80" alt="Smartphone" />
+              <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=400&q=80" alt="Smartphone back" />
+              <img src="https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=400&q=80" alt="Smartphone display" />
+            </div>
+          </div>
+          <div class="product-info">
+            <div>
+              <h3>Smartphone Premium 128GB</h3>
+              <p>Diseño ultrafino, cámara triple avanzada y batería de larga duración. Ideal para quienes buscan rendimiento y estilo en un solo producto.</p>
+            </div>
+            <div class="product-tags">
+              <span class="tag">Electrónica</span>
+              <span class="tag">Envío rápido</span>
+              <span class="tag">Stock limitado</span>
+            </div>
+            <div class="product-action">
+              <button class="button-primary">Ver producto</button>
+              <button class="button-secondary">Guardar</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="product-card" data-categories="Computación,Electrónica">
+          <div class="product-media">
+            <img src="https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=900&q=80" alt="Laptop" />
+            <div class="thumbs">
+              <img src="https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=400&q=80" alt="Laptop" />
+              <img src="https://images.unsplash.com/photo-1517430816045-df4b7de011c6?auto=format&fit=crop&w=400&q=80" alt="Laptop open" />
+              <img src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=400&q=80" alt="Laptop keyboard" />
+            </div>
+          </div>
+          <div class="product-info">
+            <div>
+              <h3>Notebook Gamer 16GB RAM</h3>
+              <p>Perfecta para jugar, crear y trabajar. Procesador rápido, pantalla de alta resolución y almacenamiento SSD para carga instantánea.</p>
+            </div>
+            <div class="product-tags">
+              <span class="tag">Computación</span>
+              <span class="tag">Oferta</span>
+              <span class="tag">Mejor valor</span>
+            </div>
+            <div class="product-action">
+              <button class="button-primary">Ver producto</button>
+              <button class="button-secondary">Comparar</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="product-card" data-categories="Electrónica,Audio">
+          <div class="product-media">
+            <img src="https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=900&q=80" alt="Auriculares" />
+            <div class="thumbs">
+              <img src="https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=400&q=80" alt="Auriculares" />
+              <img src="https://images.unsplash.com/photo-1512499617640-c2f9992a7e7b?auto=format&fit=crop&w=400&q=80" alt="Audífonos" />
+              <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=400&q=80" alt="Accesorios" />
+            </div>
+          </div>
+          <div class="product-info">
+            <div>
+              <h3>Auriculares Inalámbricos</h3>
+              <p>Sonido nítido con cancelación activa de ruido y autonomía para todo el día. Ideal para música, llamadas y viajes.</p>
+            </div>
+            <div class="product-tags">
+              <span class="tag">Audio</span>
+              <span class="tag">Bluetooth</span>
+              <span class="tag">En promoción</span>
+            </div>
+            <div class="product-action">
+              <button class="button-primary">Ver producto</button>
+              <button class="button-secondary">Agregar a favoritos</button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <div class="footer-note">
+        Desliza hacia abajo para explorar más productos y categorias. Esta página está diseñada para crecer con nuevos artículos mientras te desplazas.
+      </div>
+    </main>
+  </div>
+  <script>
+    const searchInput = document.getElementById('searchInput');
+    const searchButton = document.getElementById('searchButton');
+    const autocompleteList = document.getElementById('autocompleteList');
+    const categoryItems = Array.from(document.querySelectorAll('.categories li'));
+    const productCards = Array.from(document.querySelectorAll('.product-card'));
+    let currentCategory = '';
+
+    const products = productCards.map(card => {
+      const title = card.querySelector('h3')?.textContent.trim() || '';
+      const description = card.querySelector('.product-info p')?.textContent.trim() || '';
+      const tags = Array.from(card.querySelectorAll('.tag')).map(tag => tag.textContent.trim()).join(' ');
+      const categories = (card.dataset.categories || '').split(',').map(cat => cat.trim()).filter(Boolean).join(' ');
+      const content = `${title} ${description} ${tags} ${categories}`;
+      return { card, title, description, tags, categories, content };
+    });
+
+    const suggestions = [...new Set(products.flatMap(product => {
+      return [
+        ...product.title.split(/\s+/),
+        ...product.description.split(/\s+/),
+        ...product.tags.split(/\s+/)
+      ];
+    }))]
+      .filter(word => word.length > 2)
+      .map(word => word.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ]+/g, ''))
+      .filter(Boolean);
+
+    function highlightText(text, query) {
+      const regex = new RegExp(`(${query.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')})`, 'gi');
+      return text.replace(regex, '<strong>$1</strong>');
+    }
+
+    function showSuggestions(query) {
+      const value = query.trim().toLowerCase();
+      if (!value) {
+        autocompleteList.hidden = true;
+        autocompleteList.innerHTML = '';
+        return;
+      }
+
+      const matches = suggestions
+        .filter(item => item.toLowerCase().includes(value))
+        .slice(0, 8);
+
+      if (!matches.length) {
+        autocompleteList.hidden = true;
+        autocompleteList.innerHTML = '';
+        return;
+      }
+
+      autocompleteList.innerHTML = matches
+        .map(item => `<div class="autocomplete-item" data-value="${item}">${highlightText(item, value)}</div>`)
+        .join('');
+      autocompleteList.hidden = false;
+    }
+
+    function setActiveCategory(category) {
+      currentCategory = category;
+      categoryItems.forEach(item => {
+        item.classList.toggle('active', item.dataset.cat === category);
+      });
+    }
+
+    function filterProducts(query) {
+      const normalized = query.trim().toLowerCase();
+      products.forEach(({ card, content, categories }) => {
+        const matchesQuery = !normalized || content.toLowerCase().includes(normalized);
+        const matchesCategory = !currentCategory || categories.toLowerCase().split(' ').includes(currentCategory.toLowerCase());
+        card.style.display = matchesQuery && matchesCategory ? 'grid' : 'none';
+      });
+    }
+
+    categoryItems.forEach(item => {
+      item.addEventListener('click', () => {
+        if (currentCategory === item.dataset.cat) {
+          setActiveCategory('');
+        } else {
+          setActiveCategory(item.dataset.cat);
+        }
+        filterProducts(searchInput.value);
+      });
+    });
+
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const sidebar = document.querySelector('.sidebar');
+    let sidebarExpanded = false;
+
+    function updateSidebar() {
+      if (window.innerWidth > 880) {
+        sidebar.classList.remove('collapsed', 'expanded');
+        document.body.classList.remove('sidebar-open');
+        sidebarToggle.classList.remove('open');
+        sidebarToggle.textContent = '☰';
+        return;
+      }
+      if (sidebarExpanded) {
+        sidebar.classList.add('expanded');
+        sidebar.classList.remove('collapsed');
+        document.body.classList.add('sidebar-open');
+        sidebarToggle.classList.add('open');
+        sidebarToggle.textContent = '✕';
+      } else {
+        sidebar.classList.add('collapsed');
+        sidebar.classList.remove('expanded');
+        document.body.classList.remove('sidebar-open');
+        sidebarToggle.classList.remove('open');
+        sidebarToggle.textContent = '☰';
+      }
+    }
+
+    sidebarToggle.addEventListener('click', () => {
+      sidebarExpanded = !sidebarExpanded;
+      updateSidebar();
+    });
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 880) {
+        sidebarExpanded = false;
+      }
+      updateSidebar();
+    });
+
+    updateSidebar();
+
+    searchInput.addEventListener('input', event => {
+      const query = event.target.value;
+      showSuggestions(query);
+      filterProducts(query);
+    });
+
+    searchButton.addEventListener('click', () => {
+      filterProducts(searchInput.value);
+      autocompleteList.hidden = true;
+    });
+
+    autocompleteList.addEventListener('click', event => {
+      const item = event.target.closest('.autocomplete-item');
+      if (!item) return;
+      const value = item.dataset.value;
+      searchInput.value = value;
+      filterProducts(value);
+      autocompleteList.hidden = true;
+    });
+
+    document.addEventListener('click', event => {
+      if (!event.target.closest('.autocomplete')) {
+        autocompleteList.hidden = true;
+      }
+    });
+  </script>
+</body>
+</html>
